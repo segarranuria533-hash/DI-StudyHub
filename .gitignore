@@ -1,0 +1,14 @@
+# Archivos privados y variables de entorno
+.env
+.env.*
+!.env.example
+.env.local
+
+# Archivos generados por Dart
+.dart_tool/
+.packages
+build/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
