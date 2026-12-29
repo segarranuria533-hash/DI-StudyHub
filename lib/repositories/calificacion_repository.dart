@@ -109,7 +109,7 @@ class CalificacionRepository {
     return suma / respuesta.length;
   }
 
-  // STATISTICS: calcular el porcentaje de aprobados
+  //  calcular el porcentaje de aprobados
   Future<double> calcularPorcentajeAprobados() async {
     final respuesta = await client.from('calificaciones').select('nota');
 
@@ -122,5 +122,96 @@ class CalificacionRepository {
         .length;
 
     return (aprobados / respuesta.length) * 100;
+  }
+
+  //  determinar si una matrícula está aprobada
+  Future<String> determinarEstado(int matriculaId) async {
+    final media = await calcularMediaPonderada(matriculaId);
+
+    return media >= 5 ? 'Aprobado' : 'Suspenso';
+  }
+
+  // calcular la media ponderada
+  Future<double> calcularMediaPonderada(int matriculaId) async {
+    if (matriculaId <= 0) {
+      throw ArgumentError('El ID de matrícula debe ser positivo.');
+    }
+
+    final calificaciones = await buscarPorMatricula(matriculaId);
+
+    if (calificaciones.isEmpty) {
+      throw StateError('La matrícula no tiene calificaciones.');
+    }
+
+    final totalPonderacion = calificaciones.fold<double>(
+      0,
+      (total, c) => total + c.ponderacion,
+    );
+
+    if ((totalPonderacion - 100).abs() > 0.01) {
+      throw StateError(
+        'Las ponderaciones deben sumar 100 %. '
+        'Total actual: $totalPonderacion %',
+      );
+    }
+
+    final media = calificaciones.fold<double>(
+      0,
+      (total, c) => total + c.calcularNotaPonderada(),
+    );
+
+    return media;
+  }
+
+  // generar clasificación de estudiantes
+  Future<List<Map<String, dynamic>>> generarClasificacion() async {
+    final matriculas = await client
+        .from('matriculas')
+        .select('id, estudiante_id');
+
+    final estudiantes = await client
+        .from('estudiantes')
+        .select('id, nombre, apellido');
+
+    final mapaEstudiantes = <int, Map<String, dynamic>>{};
+
+    for (final estudiante in estudiantes) {
+      mapaEstudiantes[estudiante['id'] as int] = estudiante;
+    }
+
+    final clasificacion = <Map<String, dynamic>>[];
+
+    for (final matricula in matriculas) {
+      final matriculaId = matricula['id'] as int;
+      final estudianteId = matricula['estudiante_id'] as int;
+
+      final estudiante = mapaEstudiantes[estudianteId];
+
+      if (estudiante == null) {
+        continue;
+      }
+
+      final calificaciones = await buscarPorMatricula(matriculaId);
+
+      // Excluir matrículas sin calificaciones
+      if (calificaciones.isEmpty) {
+        continue;
+      }
+
+      final media = await calcularMediaPonderada(matriculaId);
+
+      clasificacion.add({
+        'matricula_id': matriculaId,
+        'estudiante': '${estudiante['nombre']} ${estudiante['apellido']}',
+        'media': media,
+        'estado': media >= 5 ? 'Aprobado' : 'Suspenso',
+      });
+    }
+
+    clasificacion.sort(
+      (a, b) => (b['media'] as double).compareTo(a['media'] as double),
+    );
+
+    return clasificacion;
   }
 }

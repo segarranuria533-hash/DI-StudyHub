@@ -25,6 +25,10 @@ class MenuCalificaciones {
       print('8. Buscar por matrícula y nota mínima');
       print('9. Calcular nota media');
       print('10. Calcular porcentaje de aprobados');
+      print('11. Calcular media ponderada');
+      print('12. Consultar estado de una matrícula');
+      print('13. Mostrar clasificación de estudiantes');
+
       print('0. Volver al menú principal');
       print('================================');
 
@@ -317,6 +321,71 @@ class MenuCalificaciones {
             print('Porcentaje de aprobados: ${porcentaje.toStringAsFixed(2)}%');
           } catch (e) {
             print('Error al calcular el porcentaje de aprobados: $e');
+          }
+          break;
+
+        case '11':
+          stdout.write('Introduce el ID de la matrícula: ');
+          final matriculaId = int.tryParse(stdin.readLineSync() ?? '');
+
+          if (matriculaId == null || matriculaId <= 0) {
+            print('ID de matrícula no válido.');
+            break;
+          }
+
+          try {
+            final media = await repositorio.calcularMediaPonderada(matriculaId);
+
+            print('\n--- MEDIA PONDERADA ---');
+            print('Matrícula: $matriculaId');
+            print('Media ponderada: ${media.toStringAsFixed(2)}');
+          } catch (e) {
+            print('Error al calcular la media ponderada: $e');
+          }
+          break;
+
+        case '12':
+          stdout.write('Introduce el ID de la matrícula: ');
+          final matriculaId = int.tryParse(stdin.readLineSync() ?? '');
+
+          if (matriculaId == null || matriculaId <= 0) {
+            print('ID de matrícula no válido.');
+            break;
+          }
+
+          try {
+            final estado = await repositorio.determinarEstado(matriculaId);
+
+            print('\n--- ESTADO ACADÉMICO ---');
+            print('Matrícula: $matriculaId');
+            print('Resultado: $estado');
+          } catch (e) {
+            print('Error al consultar el estado: $e');
+          }
+          break;
+
+        case '13':
+          try {
+            final clasificacion = await repositorio.generarClasificacion();
+
+            print('\n--- CLASIFICACIÓN DE ESTUDIANTES ---');
+
+            if (clasificacion.isEmpty) {
+              print('No hay estudiantes para mostrar.');
+            }
+
+            for (var i = 0; i < clasificacion.length; i++) {
+              final estudiante = clasificacion[i];
+
+              print('------------------------------');
+              print('${i + 1}. ${estudiante['estudiante']}');
+              print(
+                'Media: ${(estudiante['media'] as double).toStringAsFixed(2)}',
+              );
+              print('Estado: ${estudiante['estado']}');
+            }
+          } catch (e) {
+            print('Error al generar la clasificación: $e');
           }
           break;
 
